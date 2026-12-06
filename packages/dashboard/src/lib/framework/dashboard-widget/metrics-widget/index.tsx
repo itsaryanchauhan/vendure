@@ -2,16 +2,15 @@ import { EmptyState, ErrorState, LoadingState } from '@/vdb/components/ui/state-
 import { Tabs, TabsList, TabsTrigger } from '@/vdb/components/ui/tabs.js';
 import { api } from '@/vdb/graphql/api.js';
 import { useChannel } from '@/vdb/hooks/use-channel.js';
+import { INSIGHTS_WIDGET_QUERY_KEY } from '@/vdb/hooks/use-insights-refresh.js';
 import { useLocalFormat } from '@/vdb/hooks/use-local-format.js';
-import { Trans } from '@lingui/react/macro';
-import { useLingui } from '@lingui/react/macro';
+import { useWidgetConfig } from '@/vdb/hooks/use-widget-config.js';
+import { useWidgetFilters } from '@/vdb/hooks/use-widget-filters.js';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { ChartColumn } from 'lucide-react';
 import { useMemo } from 'react';
 import { DashboardBaseWidget } from '../base-widget.js';
-import { INSIGHTS_WIDGET_QUERY_KEY } from '@/vdb/hooks/use-insights-refresh.js';
-import { useWidgetConfig } from '@/vdb/hooks/use-widget-config.js';
-import { useWidgetFilters } from '@/vdb/hooks/use-widget-filters.js';
 import { MetricsChart } from './chart.js';
 import { orderChartDataQuery } from './metrics-widget.graphql.js';
 
@@ -30,6 +29,7 @@ export function MetricsWidget() {
     const { formatDate, formatCurrency } = useLocalFormat();
     const { activeChannel } = useChannel();
     const { dateRange } = useWidgetFilters();
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const [config, setConfig] = useWidgetConfig<MetricsWidgetConfig>();
     const dataType = config.dataType;
 
@@ -45,10 +45,11 @@ export function MetricsWidget() {
     }, [dataType, t]);
 
     const { data, refetch, isPending, isError } = useQuery({
-        queryKey: [INSIGHTS_WIDGET_QUERY_KEY, 'dashboard-order-metrics', dataType, dateRange],
+        queryKey: [INSIGHTS_WIDGET_QUERY_KEY, 'dashboard-order-metrics', dataType, dateRange, timeZone],
         queryFn: () => {
             return api.query(orderChartDataQuery, {
                 types: [dataType],
+                timeZone,
                 startDate: dateRange.from.toISOString(),
                 endDate: dateRange.to.toISOString(),
             });
@@ -82,8 +83,12 @@ export function MetricsWidget() {
             actions={
                 <Tabs value={dataType} onValueChange={value => setConfig({ dataType: value as DATA_TYPES })}>
                     <TabsList>
-                        <TabsTrigger value={DATA_TYPES.OrderCount}><Trans>Order Count</Trans></TabsTrigger>
-                        <TabsTrigger value={DATA_TYPES.OrderTotal}><Trans>Order Total</Trans></TabsTrigger>
+                        <TabsTrigger value={DATA_TYPES.OrderCount}>
+                            <Trans>Order Count</Trans>
+                        </TabsTrigger>
+                        <TabsTrigger value={DATA_TYPES.OrderTotal}>
+                            <Trans>Order Total</Trans>
+                        </TabsTrigger>
                         <TabsTrigger value={DATA_TYPES.AverageOrderValue}>
                             <Trans>Average Order Value</Trans>
                         </TabsTrigger>
